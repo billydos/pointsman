@@ -1,7 +1,8 @@
 # Релиз: сборка CLI для windows/linux/darwin на amd64/arm64 и
 # прикрепление к релизу бинарников с единым checksums.txt (sha256,
-# по строке на бинарник); запуск — публикация релиза с тегом
-# (workflow берётся из ветки по умолчанию).
+# по строке на бинарник). Перед сборкой версия из тега релиза без
+# префикса v подставляется в cli.Version. Запуск — публикация
+# релиза с тегом (workflow берётся из ветки по умолчанию).
 
 name: Release
 
@@ -40,6 +41,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Version from tag
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: |
+          version=${TAG_NAME#v}
+          sed -i "s|^const Version = \".*\"$|const Version = \"$version\"|" internal/cli/cli.go
+          grep -q "^const Version = \"$version\"" internal/cli/cli.go
       - name: Build
         env:
           GOOS: ${{ matrix.goos }}
