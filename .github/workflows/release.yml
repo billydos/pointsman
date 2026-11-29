@@ -1,6 +1,7 @@
 # Релиз: сборка CLI для windows/linux/darwin на amd64/arm64 и
-# прикрепление бинарников и контрольных сумм к релизу; запуск —
-# публикация релиза с тегом (workflow берётся из ветки по умолчанию).
+# прикрепление к релизу бинарников с единым checksums.txt (sha256,
+# по строке на бинарник); запуск — публикация релиза с тегом
+# (workflow берётся из ветки по умолчанию).
 
 name: Release
 
@@ -44,11 +45,26 @@ jobs:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
         run: go build -trimpath -ldflags "-s -w" -o "$ARTIFACT" ./cmd/pointsman
-      - name: Checksum
-        run: sha256sum "$ARTIFACT" > "$ARTIFACT.sha256"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ env.ARTIFACT }}
+          if-no-files-found: error
+
+  assets:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum pointsman-* > checksums.txt
       - name: Upload to release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            ${{ env.ARTIFACT }}
-            ${{ env.ARTIFACT }}.sha256
+          files: dist/*
