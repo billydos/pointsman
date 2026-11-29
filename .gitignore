@@ -1,0 +1,17 @@
+# Go: артефакты сборки и тестов
+/bin/
+*.exe
+*.test
+*.out
+coverage.out
+
+# IDE и ОС
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
+
+# Рабочие артефакты декодирования
+/tmp/
+*.dec

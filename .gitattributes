@@ -1,0 +1,24 @@
+# Текст в репозитории хранится с LF; рабочие копии — по правилам ниже.
+* text=auto
+
+# Исходники — LF в рабочей копии на любой платформе.
+*.go text eol=lf
+*.md text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+
+# Фикстуры побайтовой сверки — без перекодировки переносов строк.
+*.gs -text
+
+# Фикстуры корпуса — вне статистики языков репозитория.
+testdata/** linguist-vendored
+
+# Двоичные форматы — без нормализации и diff.
+*.gse binary
+*.stream binary
+*.gsl binary
+*.cdp binary
+*.dll binary
+*.exe binary
+*.7z binary
+*.zip binary
