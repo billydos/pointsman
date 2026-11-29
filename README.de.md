@@ -24,8 +24,9 @@ selbst um.
 | Modus | Datenstrom | Unterstützung |
 |---|---|---|
 | `0x00` | ohne Kompression | 100% |
-| `0x06` | LZ mit Flag-Wörtern | 100% |
-| `0x19` / `0x29` | LZ + adaptives FGK-Huffman | 100% |
+| `0x01`–`0x06` | LZ mit Flag-Wörtern (Fenster 0) | 100% |
+| `0x11`–`0x16`, `0x21`–`0x26` | 16-Bit-dist/len-Token (Fenster 1–2, Levels 1–6) | 100% |
+| `0x18`/`0x19`, `0x28`/`0x29` | LZ + adaptives FGK-Huffman (Fenster 1–2, Levels 7–9) | 100% |
 
 Beide Speicherformen werden akzeptiert: `.gse` (CFIL-Container + XOR32,
 mit und ohne Magic) und ein roher `.gs`/CDP-Blob
@@ -69,7 +70,7 @@ Beispiele:
 
 ```console
 $ pointsman decode probe.gse
-OK [entropy ent=2 lvl=9 shift=14]: 48216 B → probe.gs
+OK [huffman win=2 lvl=9 shift=14]: 48216 B → probe.gs
 
 $ # exakter Ausgabename; -f überschreibt eine vorhandene Datei
 $ pointsman decode probe.gse -o out/probe.gs -f
@@ -80,7 +81,7 @@ $ pointsman batch C:\games\trainz\scripts -o decoded
 $ pointsman info probe.gse
 Datei:          probe.gse
 Format:         CFIL-Container + XOR32
-Modus:          entropy ent=2 lvl=9 shift=14
+Modus:          huffman win=2 lvl=9 shift=14
 Quelltextlänge: 48216
 Ergebnis:       OK, 48216 B
 
@@ -110,8 +111,8 @@ Vollständige Hilfe: `pointsman help`; je Befehl: `pointsman help decode`.
 
 Der Dekoder ist gegen das Korpus verifiziert (siehe
 [docs/de/QA.md](docs/de/QA.md)): bytengleiche Übereinstimmung
-mit den .gs-Quellen der synthetischen Dateien, Abdeckung aller vier
-Modi (`0x00`, `0x06`, `0x19`, `0x29`) und beider Containerformen
+mit den .gs-Quellen der synthetischen Dateien, Abdeckung aller Modusfamilien
+(`0x00`, `0x0x`, `0x1x`, `0x2x`) und beider Containerformen
 sowie Lastläufe — ohne Fehlschläge. Die Regression läuft mit
 `go test ./...` — das Korpus liegt im Repository.
 

@@ -23,8 +23,9 @@ every symbol the tree rearranges its nodes by itself.
 | mode | stream | support |
 |---|---|---|
 | `0x00` | no compression | 100% |
-| `0x06` | LZ with flag-words | 100% |
-| `0x19` / `0x29` | LZ + adaptive FGK Huffman | 100% |
+| `0x01`–`0x06` | LZ with flag-words (window 0) | 100% |
+| `0x11`–`0x16`, `0x21`–`0x26` | 16-bit dist/len tokens (windows 1–2, levels 1–6) | 100% |
+| `0x18`/`0x19`, `0x28`/`0x29` | LZ + adaptive FGK Huffman (windows 1–2, levels 7–9) | 100% |
 
 Both storage forms are accepted: `.gse` (CFIL container + XOR32, with or
 without the magic) and a raw `.gs`/CDP blob (`[srclen][mode][stream]`,
@@ -68,7 +69,7 @@ Examples:
 
 ```console
 $ pointsman decode probe.gse
-OK [entropy ent=2 lvl=9 shift=14]: 48216 B → probe.gs
+OK [huffman win=2 lvl=9 shift=14]: 48216 B → probe.gs
 
 $ # exact output name; -f overwrites an existing file
 $ pointsman decode probe.gse -o out/probe.gs -f
@@ -79,7 +80,7 @@ $ pointsman batch C:\games\trainz\scripts -o decoded
 $ pointsman info probe.gse
 file:          probe.gse
 format:        CFIL container + XOR32
-mode:          entropy ent=2 lvl=9 shift=14
+mode:          huffman win=2 lvl=9 shift=14
 source length: 48216
 result:        OK, 48216 B
 
@@ -107,8 +108,8 @@ Full help: `pointsman help`; per command: `pointsman help decode`.
 
 The decoder is verified against the corpus (see
 [docs/en/QA.md](docs/en/QA.md)): byte-exact matches with the
-`.gs` sources of the synthetic files, coverage of all four modes
-(`0x00`, `0x06`, `0x19`, `0x29`) and both container forms, and load
+`.gs` sources of the synthetic files, coverage of all mode families
+(`0x00`, `0x0x`, `0x1x`, `0x2x`) and both container forms, and load
 runs with zero failures. The regression runs with `go test ./...` —
 the corpus lives in the repository.
 

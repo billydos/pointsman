@@ -7,7 +7,7 @@ verified fact.
 
 ## Format
 
-**Q: Is the entropy layer a classical Huffman?**
+**Q: Is the Huffman stage a classical Huffman?**
 A: No. It is an adaptive FGK binary tree (Faller–Gallager–Knuth):
 frequencies grow as encoding proceeds, nodes swap places to keep the
 order, and on overflow (root ≥ 0x8000) the frequencies are halved.
@@ -45,7 +45,7 @@ yet adapted tree. Not a header and not a key.
 A: Checked against the TRS2004, UTC, TRS2006, TS2009, TS12
 distributions (2026-11-29):
 - **.gse was born in the TRS2006 era** and did not change from birth to
-  TS12: KEY32, the level table and the entropy parameter window of
+  TS12: KEY32, the level table and the window parameters of
   TRS2006 are byte-identical to TS12; ent3 is dead (zeros) already in
   TRS2006.
 - **TRS2004/UTC have no .gse format at all**: the engine has neither
@@ -85,7 +85,8 @@ A: A hook at 0x4f8870 in TrainzUtil.exe (the command
 (edi+0x20c, edi+0x218).
 
 **Q: Why does the decoder output not match the source byte-exactly?**
-A: Check CRLF normalization: in modes 0x19/0x29 the compressor replaces
+A: Check CRLF normalization: in the Huffman modes (0x19/0x29 in practice)
+the compressor replaces
 `\r\n` with `\n` before compressing, and srclen is the normalized
 length. Compare against the normalized text.
 
@@ -114,11 +115,12 @@ A: `TrainzUtil.exe encrypt <file>.gs -s` — writes the .gse next to the
 source. (`compile` creates .gsl — a different format, VM byte code.)
 
 **Q: Which file sizes get which mode?**
-A: entropy=2 (mode 0x29) requires > 4096 B, entropy=1 (0x19) — > 256 B,
+A: window 2 (mode 0x29) requires > 4096 B, window 1 (0x19) — > 256 B,
 otherwise a demotion to 0x06. The level for small data is capped at 6.
 
 **Q: Where are the limits?**
-A: The match window: 255 B (mode 06), 4095 B (0x19), 16383 B (0x29). The maximum
+A: The match window: 255 B (window 0), 4095 B (window 1), 16383 B (window 2).
+The maximum
 match length: 258 (LEN_BASE[15]+2^7-1+3). The container
 block: 16384 B.
 

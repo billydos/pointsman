@@ -14,6 +14,7 @@ lesen es direkt.
 | `testdata/minifail.gse` + `.gs` | Synthetik, 10 KB | bytengleiche Übereinstimmung |
 | `testdata/halvtest.gse` + `.gs` | Synthetik, 150 KB, wiederholungsarmer Text | bytengleiche Übereinstimmung; Halving m1 ×2 |
 | `testdata/stress.gse` + `.gs` | Synthetik, 630 KB, eine Mischung aus Wiederholungen und Rauschen | bytengleiche Übereinstimmung; **Halving m1 ×8, m2 ×3** |
+| `testdata/lvltest_L{2,3,5,8}.gse` + `lvltest.gs` | Token-Modi 0x12/0x13/0x25 und Huffman 0x28 (per Frida erzwungene Levels) | bytengleiche Übereinstimmung |
 | `testdata/*.stream` + `*.gs` | 28 kleine Proben (Modus 06/00) | alle dekodieren; b7, b11, b19, b35 sind Generierungsartefakte |
 
 > Im .gs der vier Artefakt-Proben blieb ein nacktes `\r`, wo der Strom
@@ -31,8 +32,9 @@ Von der Repository-Wurzel:
 go test ./internal/gse -v
 ```
 
-führt das gesamte Korpus aus: die 6 synthetischen Paare mit bytengleichem
-Vergleich gegen die .gs-Quellen und die 28 `*.stream`-Proben.
+führt das gesamte Korpus aus: die 10 synthetischen Paare mit bytengleichem
+Vergleich gegen die .gs-Quellen (vier teilen sich die Quelle `lvltest.gs`)
+und die 28 `*.stream`-Proben.
 
 Erwartetes Ergebnis: jeder Untertest PASS. Jeder Fehlschlag ist eine
 Regression.

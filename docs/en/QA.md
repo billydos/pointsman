@@ -13,6 +13,7 @@ lives in this repository: `testdata/` — the Go tests read it directly.
 | `testdata/minifail.gse` + `.gs` | synthetic, 10 KB | byte-exact match |
 | `testdata/halvtest.gse` + `.gs` | synthetic, 150 KB, low-repetition text | byte-exact match; halving m1 ×2 |
 | `testdata/stress.gse` + `.gs` | synthetic, 630 KB, a mix of repeats and noise | byte-exact match; **halving m1 ×8, m2 ×3** |
+| `testdata/lvltest_L{2,3,5,8}.gse` + `lvltest.gs` | token modes 0x12/0x13/0x25 and Huffman 0x28 (Frida-forced levels) | byte-exact match |
 | `testdata/*.stream` + `*.gs` | 28 small probes (mode 06/00) | all decode; b7, b11, b19, b35 are generation artifacts |
 
 > The .gs of the four artifact probes keeps a bare `\r` where the
@@ -29,8 +30,9 @@ From the repository root:
 go test ./internal/gse -v
 ```
 
-runs the whole corpus: the 6 synthetic pairs with byte-exact comparison
-against the .gs sources and the 28 `*.stream` probes.
+runs the whole corpus: the 10 synthetic pairs with byte-exact comparison
+against the .gs sources (four of them share one source, `lvltest.gs`)
+and the 28 `*.stream` probes.
 
 Expected result: every subtest PASS. Any failure is a regression.
 

@@ -25,34 +25,55 @@ func corpusRoot(t *testing.T) string {
 	return defaultCorpusRoot
 }
 
+// corpusPair — пара корпуса: .gse и эталонный .gs (четыре пробы
+// токен-формата и Huffman 0x28 ссылаются на общий исходник).
+type corpusPair struct {
+	gse, gs string
+}
+
 // corpusFiles — файлы больших режимов с .gs-парами.
-func corpusFiles(t *testing.T) []string {
+func corpusFiles(t *testing.T) []corpusPair {
 	t.Helper()
 	root := corpusRoot(t)
-	files := make([]string, 0, 6)
+	pairs := make([]corpusPair, 0, 10)
 	for _, name := range []string{
 		"bigtest2.gse", "bigtest3.gse", "halvfail.gse",
 		"minifail.gse", "halvtest.gse", "stress.gse",
 	} {
-		f := filepath.Join(root, name)
-		if _, err := os.Stat(f); err != nil {
-			t.Fatalf("файл корпуса отсутствует: %s", f)
-		}
-		files = append(files, f)
+		pairs = append(pairs, corpusPair{
+			gse: filepath.Join(root, name),
+			gs:  strings.TrimSuffix(name, ".gse") + ".gs",
+		})
 	}
-	return files
+	for _, name := range []string{
+		"lvltest_L2.gse", "lvltest_L3.gse", "lvltest_L5.gse", "lvltest_L8.gse",
+	} {
+		pairs = append(pairs, corpusPair{
+			gse: filepath.Join(root, name),
+			gs:  "lvltest.gs",
+		})
+	}
+	for _, p := range pairs {
+		if _, err := os.Stat(p.gse); err != nil {
+			t.Fatalf("файл корпуса отсутствует: %s", p.gse)
+		}
+		if _, err := os.Stat(filepath.Join(root, p.gs)); err != nil {
+			t.Fatalf("эталон корпуса отсутствует: %s", p.gs)
+		}
+	}
+	return pairs
 }
 
 // TestCorpusRegression — регресс QA.md: каждый .gse декодируется
 // и совпадает с .gs-парой побайтово.
 func TestCorpusRegression(t *testing.T) {
-	for _, f := range corpusFiles(t) {
-		t.Run(strings.TrimSuffix(filepath.Base(f), ".gse"), func(t *testing.T) {
-			res, err := DecodeFile(f)
+	for _, p := range corpusFiles(t) {
+		t.Run(strings.TrimSuffix(filepath.Base(p.gse), ".gse"), func(t *testing.T) {
+			res, err := DecodeFile(p.gse)
 			if err != nil {
 				t.Fatalf("декодирование: %v", err)
 			}
-			assertLikeSource(t, res.Data, strings.TrimSuffix(f, ".gse")+".gs")
+			assertLikeSource(t, res.Data, filepath.Join(filepath.Dir(p.gse), p.gs))
 		})
 	}
 }
@@ -124,14 +145,14 @@ func TestDecodeStreamShort(t *testing.T) {
 }
 
 // TestDecodeStreamUnsupported — режим вне поддерживаемого набора
-// (entropy=1, lvl<7).
+// (окно 3 не существует: декодер движка читал бы мимо таблицы параметров).
 func TestDecodeStreamUnsupported(t *testing.T) {
 	var unsupported *UnsupportedModeError
-	_, err := DecodeStream([]byte{1, 0, 0, 0, 0x11, 'x'})
+	_, err := DecodeStream([]byte{1, 0, 0, 0, 0x31, 'x'})
 	if !errors.As(err, &unsupported) {
 		t.Fatalf("ожидался UnsupportedModeError, получено %v", err)
 	}
-	if unsupported.Mode != 0x11 {
+	if unsupported.Mode != 0x31 {
 		t.Fatalf("режим: %#04x", unsupported.Mode)
 	}
 }

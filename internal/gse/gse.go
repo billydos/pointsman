@@ -1,11 +1,9 @@
 // Package gse декодирует скрипты Trainz `.gse` (GameScript Encrypted)
 // в исходники `.gs`; спецификация формата —
-// `docs/en/GSE_FORMAT_SPEC.md`, регламент проверки — `docs/en/QA.md`.
-//
 // Файлы по частям формата: gse.go — DecodeFile/DecodeStream, контейнеры
 // CFIL (обе формы) и XOR32, bpe.go — распаковщик BPE-блоков, bitio.go —
 // битовый читатель LSB-first, fgk.go — модель FGK, lz06.go — LZ
-// флаг-слова, entropy.go — энтропийный LZ.
+// флаг-слова, tok.go — токен-формат окон 1–2, huffman.go — LZ + Хаффман.
 package gse
 
 import (
@@ -55,7 +53,7 @@ type Result struct {
 	// Data — раскодированный исходник.
 	Data []byte
 	// Info — строка о режиме: «raw», «LZ06 lvl=5»,
-	// «entropy ent=2 lvl=9 shift=14».
+	// «huffman win=2 lvl=9 shift=14».
 	Info string
 	// Format — FormatCFIL либо FormatRaw.
 	Format string
@@ -108,7 +106,7 @@ func DecodeStream(dec []byte) (Result, error) {
 	srclen := int(binary.LittleEndian.Uint32(dec[:4]))
 	mode := dec[4]
 	body := dec[5:]
-	ent := int(mode>>4) & 3
+	win := int(mode>>4) & 3
 	lvl := int(mode & 0xF)
 	res := Result{Mode: mode, SrcLen: srclen}
 	switch {
@@ -119,7 +117,7 @@ func DecodeStream(dec []byte) (Result, error) {
 		res.Data = body[:srclen]
 		res.Info = "raw"
 		return res, nil
-	case ent == 0:
+	case win == 0:
 		res.Info = fmt.Sprintf("LZ06 lvl=%d", lvl)
 		out, ok := decode06(body, srclen)
 		if !ok {
@@ -128,19 +126,31 @@ func DecodeStream(dec []byte) (Result, error) {
 		res.Data = out
 		return res, nil
 	case lvl >= 7:
-		p, known := entParams[ent]
+		p, known := winParams[win]
 		if !known {
 			return res, &UnsupportedModeError{Mode: mode}
 		}
-		res.Info = fmt.Sprintf("entropy ent=%d lvl=%d shift=%d", ent, lvl, p.shift)
-		out, ok := decodeEntropy(body, srclen, ent)
+		res.Info = fmt.Sprintf("huffman win=%d lvl=%d shift=%d", win, lvl, p.shift)
+		out, ok := decodeHuffman(body, srclen, win)
+		if !ok {
+			return res, &DecodeError{Info: res.Info}
+		}
+		res.Data = out
+		return res, nil
+	default:
+		// окна 1–2 при уровнях 1–6: токен-формат (§5.2)
+		p, known := winParams[win]
+		if !known {
+			return res, &UnsupportedModeError{Mode: mode}
+		}
+		res.Info = fmt.Sprintf("tok win=%d lvl=%d distbits=%d", win, lvl, p.shift)
+		out, ok := decodeTok(body, srclen, p.shift)
 		if !ok {
 			return res, &DecodeError{Info: res.Info}
 		}
 		res.Data = out
 		return res, nil
 	}
-	return res, &UnsupportedModeError{Mode: mode}
 }
 
 // isCFIL сообщает, начинается ли файл с magic «CFIL».

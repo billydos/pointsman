@@ -154,7 +154,7 @@ func (tx *Tx) InsertIfAbsent(…) error { … }
 
 ## 12. Специфика домена
 
-- Константы формата (KEY32, LEN_BASE, LEN_BITS, параметры entropy)
+- Константы формата (KEY32, LEN_BASE, LEN_BITS, параметры окон)
   переносятся из спецификации дословно; комментарий даёт происхождение
   значения — RVA в `Kernel_7c.dll` или раздел
   `docs/en/GSE_FORMAT_SPEC.md`.
@@ -176,7 +176,7 @@ func (tx *Tx) InsertIfAbsent(…) error { … }
 - MsgID — стабильные константы из `internal/i18n/messages.go`; рендер —
   `i18n.Message(lang, id, args…)` с fallback на en.
 - Технические строки декодера (режимы, `LZ06 lvl=5`,
-  `entropy ent=2 lvl=9 shift=14`) не локализуются: это идентификаторы
+  `huffman win=2 lvl=9 shift=14`) не локализуются: это идентификаторы
   формата, как коды из GSE_FORMAT_SPEC.
 - Маркеры `OK` и `FAIL` — машинно-читаемая часть контракта статуса,
   не локализуются; остальные статусные строки (сводки, SKIP) —

@@ -1,6 +1,6 @@
 package gse
 
-// Энтропийный LZ-декодер: режимы 0x19/0x29 (entropy=1/2); параметры —
+// LZ + адаптивный Хаффман (FGK): режимы 0x19/0x29 (окна 1/2); параметры —
 // docs/en/GSE_FORMAT_SPEC.md §6.
 
 // lenBase — базовые длины слотов матча; RVA 0x18458 в .rdata
@@ -10,27 +10,30 @@ var lenBase = [16]int{0, 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129}
 // lenBits — число дополнительных битов длины слота; RVA 0x18459.
 var lenBits = [16]int{0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 7}
 
-// entParam — параметры entropy-режима; shift_main, paramB, model2_size:
+// winParam — параметры окна; shift, distbits, m2size:
 // docs/en/GSE_FORMAT_SPEC.md §6 (RVA 0x1814c–0x1814e).
-type entParam struct {
+type winParam struct {
 	shift    int
 	distbits int
 	m2size   int
 }
 
-// entParams — таблица уровней entropy (ent=1/2).
-var entParams = map[int]entParam{
+// winParams — таблица параметров окон (win=1/2). Окно 0 при уровне ≥7
+// компрессором не создаётся, но декодер игры его поддерживает —
+// включено для полноты.
+var winParams = map[int]winParam{
+	0: {shift: 8, distbits: 4, m2size: 16},
 	1: {shift: 12, distbits: 6, m2size: 64},
 	2: {shift: 14, distbits: 8, m2size: 64},
 }
 
-// decodeEntropy — LZ + FGK adaptive Huffman: модель 1 (273 символа) —
+// decodeHuffman — LZ + FGK adaptive Huffman: модель 1 (273 символа) —
 // литералы, слоты длин и EOF (272), модель 2 — старшие биты дистанции.
 // Матч: len = lenBase[slot] + getbits(lenBits[slot]) + 3, dist =
 // (dsym << distbits + getbits) & (2^shift - 1). Второе значение false —
 // сбой декодирования.
-func decodeEntropy(body []byte, srclen, ent int) ([]byte, bool) {
-	p := entParams[ent]
+func decodeHuffman(body []byte, srclen, win int) ([]byte, bool) {
+	p := winParams[win]
 	m1 := newFGKModel(273)
 	m2 := newFGKModel(p.m2size)
 	br := newBitReader(body, 0, len(body))

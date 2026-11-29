@@ -7,7 +7,7 @@ verifizierter Fakt.
 
 ## Format
 
-**F: Ist die Entropy-Schicht ein klassisches Huffman?**
+**F: Ist die Huffman-Stufe ein klassisches Huffman?**
 A: Nein. Es ist ein adaptiver FGK-Binärbaum (Faller–Gallager–Knuth):
 Die Frequenzen wachsen mit dem Kodieren, Knoten tauschen die Plätze, um
 die Ordnung zu halten, und bei einem Überlauf (Wurzel ≥ 0x8000) werden
@@ -49,8 +49,8 @@ Schlüssel.
 A: Geprüft an den Distributionen TRS2004, UTC, TRS2006, TS2009, TS12
 (2026-11-29):
 - **.gse wurde in der TRS2006-Ära geboren** und änderte sich von der
-  Geburt bis TS12 nicht: KEY32, die Level-Tabelle und das
-  Entropy-Parameterfenster von TRS2006 sind byte-identisch mit TS12;
+  Geburt bis TS12 nicht: KEY32, die Level-Tabelle und die
+  Fensterparameter von TRS2006 sind byte-identisch mit TS12;
   ent3 ist schon in TRS2006 tot (Nullen).
 - **TRS2004/UTC haben das .gse-Format überhaupt nicht**: die Engine hat
   weder den Schlüssel noch die Tabellen noch CFIL-Code; die Skripte sind
@@ -91,7 +91,8 @@ gelesen (edi+0x20c, edi+0x218).
 
 **F: Warum stimmt die Dekoder-Ausgabe nicht bytengleich mit der Quelle
 überein?**
-A: Die CRLF-Normalisierung prüfen: in den Modi 0x19/0x29 ersetzt der
+A: Die CRLF-Normalisierung prüfen: in den Huffman-Modi (in der Praxis
+0x19/0x29) ersetzt der
 Kompressor `\r\n` vor der Kompression durch `\n`, und srclen ist die
 normalisierte Länge. Mit dem normalisierten Text vergleichen.
 
@@ -122,12 +123,12 @@ A: `TrainzUtil.exe encrypt <datei>.gs -s` — schreibt die .gse neben die
 Quelle. (`compile` erzeugt .gsl — ein anderes Format, VM-Bytecode.)
 
 **F: Welche Dateigrößen bekommen welchen Modus?**
-A: entropy=2 (Modus 0x29) erfordert > 4096 B, entropy=1 (0x19) —
+A: Fenster 2 (Modus 0x29) erfordert > 4096 B, Fenster 1 (0x19) —
 > 256 B, sonst eine Herabstufung auf 0x06. Das Level für kleine Daten
 ist bei 6 gedeckelt.
 
 **F: Wo sind die Grenzen?**
-A: Das Match-Fenster: 255 B (Modus 06), 4095 B (0x19), 16383 B (0x29).
+A: Das Match-Fenster: 255 B (Fenster 0), 4095 B (Fenster 1), 16383 B (Fenster 2).
 Die maximale Match-Länge: 258 (LEN_BASE[15]+2^7-1+3). Der
 Container-Block: 16384 B.
 

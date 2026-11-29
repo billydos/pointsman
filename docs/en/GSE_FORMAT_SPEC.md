@@ -6,7 +6,7 @@ repository).
 The document describes the format of encrypted Trainz scripts `.gse`
 (GameScript Encrypted): TRS2006 … TS12 SP1 (trainz-build 2.5 … 3.7,
 build 61388). The format did not change through its whole history: KEY32,
-the level table and the entropy parameters of TRS2006 are byte-identical
+the level table and the window parameters of TRS2006 are byte-identical
 to TS12 (checked against the 2004/UTC/2006/2009 distributions). In TRS2004/UTC the .gse format does not exist
 (the engine contains neither the key, nor the tables, nor the CFIL code
 for scripts).
@@ -112,36 +112,38 @@ After decryption:
 ## 4. The mode byte
 
 ```
-mode = (entropy << 4) | lz_level
+mode = (window << 4) | lz_level
 
-entropy (high nibble): 0, 1 or 2. The value 3 is dead: its parameter
+window (high nibble): 0, 1 or 2. The value 3 is dead: its parameter
 table row is zeroed (shift=0, m2size=0, distbits=0), the level table
-gives a maximum of entropy=2 (level 0–9), and forced activation crashes
+gives a maximum of window=2 (level 0–9), and forced activation crashes
 the compressor (verified by a Frida substitution in the live TrainzUtil,
 a hook at 0x6f62) — mode 0x39 files cannot exist, so decoder support is
 not implemented (moot)
 lz_level (low nibble): 0..9
 ```
 
-| mode | entropy | level | stream format |
-|------|---------|-------|---------------|
+| mode | window | level | stream format |
+|------|--------|-------|---------------|
 | 0x00 | 0 | 0 | uncompressed data (stream = source text) |
-| 0x06 | 0 | 1–9 | LZ with flag-words (section 5) |
-| 0x19 | 1 | 7–9 | LZ + adaptive Huffman (section 6) |
-| 0x29 | 2 | 7–9 | LZ + adaptive Huffman (section 6) |
+| 0x01–0x06 | 0 | 1–9 | LZ with flag-words (section 5) |
+| 0x11–0x16 | 1 | 1–6 | tokens: 16-bit dist/len pairs + raw runs (section 5.2) |
+| 0x21–0x26 | 2 | 1–6 | same, 14-bit window |
+| 0x18/0x19, 0x28/0x29 | 1–2 | 8–9 | LZ + adaptive Huffman (section 6) |
 
-The choice of entropy at compression depends on the data size:
-entropy 2 requires > 4096 B, entropy 1 — > 256 B; with smaller sizes the
-value is lowered. That is why small files get mode 0x06, large ones —
-0x19/0x29.
+TrainzUtil always compresses at level 9, so the modes 0x06/0x19/0x29
+cover every file met in practice. The remaining formats are implemented
+from the decompressor disassembly and validated with Frida-forced
+levels (the lvltest_L*.gse corpus files).
 
-> **CRLF normalization:** in modes 0x19/0x29 the compressor replaces
-> `\r\n` pairs with `\n` before compressing; `srclen` corresponds to the
-> normalized length. In modes 0x00/0x06 the text is not changed.
+> **CRLF normalization:** in modes 0x18/0x19/0x28/0x29 the compressor
+> replaces `\r\n` pairs with `\n` before compressing; `srclen`
+> corresponds to the normalized length. In the other modes the text is
+> not changed.
 
 ---
 
-## 5. Mode entropy = 0 (mode 0x06): LZ with flag-words
+## 5. Window 0 (mode 0x0x): LZ with flag-words
 
 The stream is an alternation of flag-words and data:
 
@@ -185,9 +187,36 @@ it showed up rarely — on matches at the word boundary).
 A literal, unlike a match, does not cross the boundary problematically:
 its flag bit is the last bit read, the reload happens at the next read.
 
+### 5.2. Windows 1–2 with levels 1–6 (mode 0x1x / 0x2x): token format
+
+The stream is flag-words of 4 B LE as in section 5, but the flag
+semantics differ:
+
+```mermaid
+flowchart TD
+    W["read flag bit (LSB-first)"] --> B{bit}
+    B -->|"1"| T["match token: 16-bit LE"]
+    T --> D["dist = token AND (2^distbits − 1)<br/>(12/14 bits)"]
+    D --> L["len = (token &gt;&gt; distbits) AND lenmask"]
+    L --> LM{"len == lenmask ?<br/>(all ones)"}
+    LM -->|"yes"| X["len = next data byte"]
+    LM -->|"no"| C["copy len + 3 bytes<br/>from position −dist"]
+    X --> C
+    B -->|"0"| N["read the next flag bit"]
+    N --> N2{second bit}
+    N2 -->|"0"| LIT["literal:<br/>data byte → output"]
+    N2 -->|"1"| RUN["raw run:<br/>byte n−3, then n bytes verbatim"]
+```
+
+A match occupies 1 flag bit, a literal or a run — 2. TrainzUtil never
+produces these modes (always level 9); the decoder implements them from
+the decompressor disassembly at 0x7150, validated with Frida-forced
+levels (the lvltest_L2/L3/L5 corpus files).
+
 ---
 
-## 6. Modes 0x19/0x29: LZ + adaptive Huffman (FGK)
+## 6. Windows 1–2 with levels 7–9 (0x18/0x19/0x28/0x29): LZ + adaptive
+Huffman (FGK)
 
 The stream is a continuous sequence of bits, **LSB-first** within every
 byte (bit 0 is the least significant bit of the first byte after mode).
@@ -288,12 +317,17 @@ LEN_BASE:  0  1  2  3  4  5  7  9 13 17 25 33 49 65 97 129
 LEN_BITS:  0  0  0  0  0  1  1  2  2  3  3  4  4  5  5  7
 ```
 
-Parameters by entropy:
+Parameters by window:
 
-| entropy | shift (distmask) | distbits | distance window |
-|---------|------------------|----------|-----------------|
+| window | shift (distmask) | distbits | distance window |
+|--------|------------------|----------|-----------------|
+| 0 | 8 → 0x00FF | 4 | up to 255 |
 | 1 | 12 → 0x0FFF | 6 | up to 4095 |
 | 2 | 14 → 0x3FFF | 8 | up to 16383 |
+
+Window 0 with level 7–9 is never produced by the compressor (the level
+table gives window 2 there); the row is listed for completeness — the
+game decoder supports it.
 
 The m2 model is always 64 symbols; `dsym` is the high bits of the
 distance, the low `distbits` bits go as raw bits after the symbol.
@@ -310,7 +344,7 @@ distance, the low `distbits` bits go as raw bits after the symbol.
 | 0x5940 | WriteBits (accumulator [esi+0x48], counter [esi+0x4c]) |
 | 0x5990 | ReadBits (LSB-first, 2-byte window) |
 | 0x5cf0 | FGK tree initialization |
-| 0x5e00 | entropy context initialization |
+| 0x5e00 | Huffman context initialization |
 | 0x5e60 | frequency halving |
 | 0x60b0 | FGK tree update |
 | 0x61b0 | symbol encoding (bit descent upward from the leaf) |
@@ -318,9 +352,9 @@ distance, the low `distbits` bits go as raw bits after the symbol.
 | 0x62c0 | match encoding (compressor) |
 | 0x6ec0 | compressor core |
 | 0x7150 | decompression (virtual method vtable[1]) |
-| 0x18149+ | entropy parameter table (.data) |
+| 0x18149+ | window parameter table (.data) |
 | 0x18458+ | LEN_BASE/LEN_BITS (.data) |
-| 0x194c0+ | level table: entropy by lz_level (.data) |
+| 0x194c0+ | level table: window by lz_level (.data) |
 
 ### 7.1. TRS2006 (Kernel_7c.dll, for comparison)
 
@@ -330,7 +364,7 @@ distance, the low `distbits` bits go as raw bits after the symbol.
 | ~0x72e0 | decompression core: flag-word reading, mask starting from 1 |
 | 0x732d–0x734e | flag-word reload on mask overflow (§5.1) |
 | 0x73c2–0x73e3 | type==7: length byte + distance byte |
-| 0x19718 | entropy parameters (.data, byte-identical to TS12 0x18149) |
+| 0x19718 | window parameters (.data, byte-identical to TS12 0x18149) |
 | 0x19728 | level table (.data, as TS12 0x194c0) |
 
 Match encoding and bit reading are identical to TS12; the differences
@@ -347,7 +381,7 @@ TrainzUtil.exe: pre-XOR stream dump — a hook at 0x4f8870
 The decoder implementing this specification (`internal/gse`) is
 verified (the corpus and the procedure — QA.md):
 
-- the synthetic corpus: 6 large files byte-exact against their `.gs`
+- the synthetic corpus: 10 large files byte-exact against their `.gs`
   sources (61 B … 630 KB, accounting for CRLF normalization) and 28
   mode 06/00 probes — every algorithm branch is covered, including the
   flag-word boundary rollover (§5.1);
