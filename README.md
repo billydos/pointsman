@@ -14,9 +14,9 @@ Offline decoder of Trainz `.gse` (GameScript Encrypted) scripts back into
 (trainz-build 2.5–3.7). No Trainz installation is needed: the decoder is
 fully offline.
 
-The name comes from the Russian for a railway pointsman: the adaptive
-Huffman decoder walks the binary tree, flipping the switch on every bit,
-and after every symbol the tree rearranges its nodes by itself.
+The name refers to a railway pointsman: the adaptive Huffman decoder
+walks the binary tree, flipping the switch on every bit, and after
+every symbol the tree rearranges its nodes by itself.
 
 ## Compression modes
 

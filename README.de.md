@@ -14,7 +14,7 @@ Offline-Dekoder für Trainz-`.gse`-Skripte (GameScript Encrypted) zurück in
 (trainz-build 2.5–3.7). Eine Trainz-Installation wird nicht benötigt: der
 Dekoder arbeitet vollständig offline.
 
-Der Name ist das russische Wort für einen Weichensteller: der adaptive
+Der Name ist das englische Wort für einen Weichensteller: der adaptive
 Huffman-Dekoder geht den Binärbaum Bit für Bit entlang und stellt bei
 jedem Bit die Weiche, und nach jedem Symbol ordnet der Baum seine Knoten
 selbst um.
