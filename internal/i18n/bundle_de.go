@@ -4,8 +4,9 @@ package i18n
 // en ist durch den Test gesichert.
 
 var messageFormatsDe = map[string]string{
-	MsgToolSummary: "pointsman — Offline-Dekoder für Trainz-.gse-Skripte in .gs-Quellen",
-	MsgVersionLine: "pointsman %s (%s)",
+	MsgToolSummary:  "pointsman — Offline-Dekoder für Trainz-.gse-Skripte in .gs-Quellen",
+	MsgVersionLine:  "pointsman %s (%s)",
+	MsgRevisionLine: "pointsman %s",
 
 	LblUsage:    "Verwendung",
 	LblCommands: "Befehle",

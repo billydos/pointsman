@@ -4,8 +4,9 @@ package i18n
 // всех MsgID и закреплена тестом; прочие локали сверяются с ним.
 
 var messageFormatsEn = map[string]string{
-	MsgToolSummary: "pointsman — offline decoder of Trainz .gse scripts to .gs sources",
-	MsgVersionLine: "pointsman %s (%s)",
+	MsgToolSummary:  "pointsman — offline decoder of Trainz .gse scripts to .gs sources",
+	MsgVersionLine:  "pointsman %s (%s)",
+	MsgRevisionLine: "pointsman %s",
 
 	LblUsage:    "usage",
 	LblCommands: "commands",

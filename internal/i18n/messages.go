@@ -13,8 +13,9 @@ import (
 
 // MsgID: общие строки.
 const (
-	MsgToolSummary = "tool_summary" // однострочное описание утилиты
-	MsgVersionLine = "version_line" // строка версии: версия, ревизия
+	MsgToolSummary  = "tool_summary"  // однострочное описание утилиты
+	MsgVersionLine  = "version_line"  // строка версии: версия, ревизия
+	MsgRevisionLine = "revision_line" // строка ревизии без версии (локальная сборка)
 )
 
 // MsgID: метки вывода справки и команды info.

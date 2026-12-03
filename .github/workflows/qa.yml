@@ -1,0 +1,53 @@
+# Полный QA-контур по docs/ru/QA.md: gofmt, vet, сборка, тесты
+# (корпусная регрессия testdata/ входит в go test ./...) и смоук batch
+# по корпусу — на ubuntu и windows. Запускается из ci.yml на каждый
+# коммит и PR, из release.yml как гейт сборки; вручную — workflow_dispatch.
+
+name: QA
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qa:
+    name: QA (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Gofmt
+        run: |
+          fmt="$(git ls-files -z --cached --others --exclude-standard -- '*.go' | xargs -0 -r gofmt -l)"
+          if [ -n "$fmt" ]; then
+            echo "gofmt требует правки в файлах:"
+            echo "$fmt"
+            exit 1
+          fi
+          echo "gofmt: чисто"
+      - name: Build and vet
+        run: go build ./... && go vet ./...
+      - name: Test (corpus regression included)
+        run: go test ./...
+      - name: Smoke batch over corpus
+        run: |
+          mkdir -p bin smoke-out
+          binary=bin/pointsman
+          if [ "$RUNNER_OS" = "Windows" ]; then binary=bin/pointsman.exe; fi
+          go build -o "$binary" ./cmd/pointsman
+          "$binary" batch testdata -o smoke-out

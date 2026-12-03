@@ -4,8 +4,9 @@ package i18n
 // тестом.
 
 var messageFormatsRu = map[string]string{
-	MsgToolSummary: "pointsman — офлайн-декодер скриптов Trainz .gse в исходники .gs",
-	MsgVersionLine: "pointsman %s (%s)",
+	MsgToolSummary:  "pointsman — офлайн-декодер скриптов Trainz .gse в исходники .gs",
+	MsgVersionLine:  "pointsman %s (%s)",
+	MsgRevisionLine: "pointsman %s",
 
 	LblUsage:    "использование",
 	LblCommands: "команды",

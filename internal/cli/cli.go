@@ -11,8 +11,9 @@ import (
 	"github.com/billydos/pointsman/internal/i18n"
 )
 
-// Version — версия утилиты.
-const Version = "0.1.0"
+// Version — версия утилиты; в локальной сборке пуста, и version
+// показывает только ревизию. Релиз заполняет её через -ldflags -X.
+var Version = ""
 
 // Коды возврата: 0 — успех, 1 — сбой операции, 2 — ошибка использования.
 const (

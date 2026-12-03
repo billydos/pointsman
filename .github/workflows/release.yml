@@ -1,20 +1,89 @@
-# Релиз: сборка CLI для windows/linux/darwin на amd64/arm64 и
-# прикрепление к релизу бинарников с единым checksums.txt (sha256,
-# по строке на бинарник). Перед сборкой версия из тега релиза без
-# префикса v подставляется в cli.Version. Запуск — публикация
-# релиза с тегом (workflow берётся из ветки по умолчанию).
+# Релиз по тегу vX.Y.Z (маска v[0-9]*.[0-9]*.[0-9]* покрывает и
+# prerelease-теги вида v1.2.3-rc.1; workflow берётся с коммита тега).
+# Цепочка: verify (тег указывает на коммит в истории main) → qa-gate
+# (если на коммите тега уже был успешный QA, он пропускается) → qa
+# (иначе вызывается qa.yml) → build (windows/linux/darwin × amd64/arm64)
+# → publish (единый checksums.txt и GitHub Release с заметками из
+# CHANGELOG.md). Версия из тега без префикса v передаётся в cli.Version
+# через -ldflags -X; рабочее дерево не меняется, поэтому ревизия в
+# выводе version без отметки «*».
+#
+# Заметки релиза — раздел CHANGELOG.md с заголовком «## <тег>»;
+# отсутствие раздела останавливает релиз. Повторный запуск идемпотентен:
+# заметки обновляются (gh release edit), ассеты перезаливаются (--clobber).
 
 name: Release
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  verify:
+    name: Verify (tag on main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag commit is on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+  qa-gate:
+    name: QA gate (skip if QA already passed)
+    needs: [verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    outputs:
+      qa_required: ${{ steps.check.outputs.qa_required }}
+    steps:
+      - name: Find successful QA on tagged commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          qa_required=true
+          for wf in ci.yml qa.yml; do
+            total="$(gh api "repos/${GH_REPO}/actions/workflows/${wf}/runs?head_sha=${SHA}&status=success" --jq '.total_count')"
+            if [ "$total" -gt 0 ]; then
+              qa_required=false
+              echo "успешный QA на коммите ${SHA} уже есть (${wf}) — QA пропускается"
+              break
+            fi
+          done
+          if [ "$qa_required" = true ]; then
+            echo "успешного QA на коммите ${SHA} нет — QA запускается перед сборкой"
+          fi
+          echo "qa_required=${qa_required}" >> "$GITHUB_OUTPUT"
+
+  qa:
+    name: QA (reused)
+    needs: [qa-gate]
+    if: needs.qa-gate.outputs.qa_required == 'true'
+    uses: ./.github/workflows/qa.yml
+
   build:
+    name: Build pointsman (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: [verify, qa-gate, qa]
+    if: >-
+      always()
+      && needs.verify.result == 'success'
+      && needs.qa-gate.result == 'success'
+      && (needs.qa.result == 'success' || needs.qa.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -33,26 +102,22 @@ jobs:
             goarch: amd64
           - goos: darwin
             goarch: arm64
-    runs-on: ubuntu-latest
     env:
       ARTIFACT: pointsman-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Go
+        uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Version from tag
-        env:
-          TAG_NAME: ${{ github.event.release.tag_name }}
-        run: |
-          version=${TAG_NAME#v}
-          sed -i "s|^const Version = \".*\"$|const Version = \"$version\"|" internal/cli/cli.go
-          grep -q "^const Version = \"$version\"" internal/cli/cli.go
       - name: Build
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-        run: go build -trimpath -ldflags "-s -w" -o "$ARTIFACT" ./cmd/pointsman
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          go build -trimpath -ldflags "-s -w -X github.com/billydos/pointsman/internal/cli.Version=${version}" -o "$ARTIFACT" ./cmd/pointsman
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -60,10 +125,16 @@ jobs:
           path: ${{ env.ARTIFACT }}
           if-no-files-found: error
 
-  assets:
-    needs: build
+  publish:
+    name: Publish GitHub Release
+    needs: [build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
@@ -72,7 +143,34 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: sha256sum pointsman-* > checksums.txt
-      - name: Upload to release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v tag="$GITHUB_REF_NAME" '
+            { sub(/\r$/, "") }
+            $0 == "## " tag { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "ошибка: в CHANGELOG.md нет раздела '## ${GITHUB_REF_NAME}'" >&2
+            exit 1
+          fi
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in
+            *-*) prerelease="--prerelease" ;;
+          esac
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag \
+              --title "$GITHUB_REF_NAME" --notes-file notes.md $prerelease
+          fi
+          gh release upload "$GITHUB_REF_NAME" \
+            dist/checksums.txt \
+            dist/pointsman-* \
+            --clobber
