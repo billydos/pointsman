@@ -4,11 +4,17 @@ Spezifikation des Pointsman-Projekts (der Dekoder ist `internal/gse` in
 diesem Repository).
 
 Das Dokument beschreibt das Format der verschlüsselten Trainz-Skripte
-`.gse` (GameScript Encrypted): TRS2006 … TS12 SP1 (trainz-build 2.5 …
-3.7, Build 61388). Das Format hat sich in seiner ganzen Geschichte nicht
+`.gse` (GameScript Encrypted) von Trainz Railroad Simulator 2006
+(TRS2006) bis Trainz Simulator 12 (TS12) SP1, trainz-build 2.5 … 3.7
+(Build 61388). Das Format hat sich in seiner ganzen Geschichte nicht
 geändert: KEY32, die Level-Tabelle und die Fensterparameter von TRS2006
 sind byte-identisch mit TS12 (geprüft an den Distributionen
-2004/UTC/2006/2009). In TRS2004/UTC existiert
+2004/UTC/2006/2009).
+Trainz: A New Era (trainz-build 3.9 … 4.5), TRS19 (4.6 … 5.0) und
+TRS22 / Trainz Plus (5.1 …) schreiben einzelne Container mit erhöhtem
+Versions-DWORD (§2.1); dies wurde durch statische Analyse der
+ausgelieferten Spiel-Executables festgestellt.
+In TRS2004/UTC existiert
 das .gse-Format nicht (die Engine enthält weder den Schlüssel noch die
 Tabellen noch den CFIL-Code für Skripte).
 
@@ -52,6 +58,20 @@ Eine Datei kann auch mit `01 00 00 00` beginnen (ohne Magic) — dann ist
 es ein einzelner unkomprimierter Container:
 `[4 B 01 00 00 00][4 B ?][QWORD len][payload]`, das payload beginnt bei
 Offset 16.
+
+Trainz: A New Era und neuer schreiben denselben einzelnen Container mit
+dem Versions-DWORD `02 00 00 00`. Der Writer wurde statisch in
+TANE.exe, TRS19.exe und TRS22.exe verifiziert: der Skriptpuffer wird mit
+Version 2 initialisiert, Versionen unter 2 werden abgelehnt, und das
+Feld wird im Header gespeichert. Der Reader übernimmt die Version ohne
+Bereichsprüfung. Die Spiele wurden nicht ausgeführt,
+und keine von A New Era erzeugte `.gse` wurde dekodiert; Version 2 wurde
+an Dateien eines neueren Assets beobachtet (trainz-build 5).
+
+Die Versionserhöhung ändert das payload nicht: KEY32, die XOR32-Schicht
+und die Längentabellen sind identisch, und der Encoder komprimiert immer
+auf Level 9 (mode 0x29). Der Code der neuen Executables enthält kein
+`CFIL`-Magic: A New Era und neuer verwenden nur den einzelnen Container.
 
 ### 2.2. Blöcke (kritisch für Dateien > 16384 B)
 

@@ -4,10 +4,16 @@ Pointsman project specification (the decoder is `internal/gse` in this
 repository).
 
 The document describes the format of encrypted Trainz scripts `.gse`
-(GameScript Encrypted): TRS2006 … TS12 SP1 (trainz-build 2.5 … 3.7,
-build 61388). The format did not change through its whole history: KEY32,
+(GameScript Encrypted) from Trainz Railroad Simulator 2006 (TRS2006)
+through Trainz Simulator 12 (TS12) SP1, trainz-build 2.5 … 3.7
+(build 61388). The format did not change through its whole history: KEY32,
 the level table and the window parameters of TRS2006 are byte-identical
-to TS12 (checked against the 2004/UTC/2006/2009 distributions). In TRS2004/UTC the .gse format does not exist
+to TS12 (checked against the 2004/UTC/2006/2009 distributions).
+Trainz: A New Era (trainz-build 3.9 … 4.5), TRS19 (4.6 … 5.0) and
+TRS22 / Trainz Plus (5.1 …) write single containers with a bumped
+version DWORD (§2.1); this was established by static analysis of the
+shipped game executables.
+In TRS2004/UTC the .gse format does not exist
 (the engine contains neither the key, nor the tables, nor the CFIL code
 for scripts).
 
@@ -51,6 +57,20 @@ A file may also start with `01 00 00 00` (without the magic) — then it
 is a single uncompressed container:
 `[4 B 01 00 00 00][4 B ?][QWORD len][payload]`, payload starts at
 offset 16.
+
+Trainz: A New Era and later write the same single container with the
+version DWORD `02 00 00 00`. The writer was verified statically in
+TANE.exe, TRS19.exe and TRS22.exe: the script buffer is initialized
+with version 2, versions below 2 are rejected, and the field is stored
+in the header. The reader stores the version without a range check.
+The games were not run, and no A New Era-produced `.gse` has been
+decoded; version 2 was observed on files from a newer asset
+(trainz-build 5).
+
+The version bump does not change the payload: KEY32, the XOR32 layer
+and the length tables are identical, and the encoder always compresses
+at level 9 (mode 0x29). The code of the new executables contains no
+`CFIL` magic: A New Era and later use only the single-container form.
 
 ### 2.2. Blocks (critical for files > 16384 B)
 

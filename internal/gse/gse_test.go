@@ -158,32 +158,43 @@ func TestDecodeStreamUnsupported(t *testing.T) {
 }
 
 // TestDecodeFileMagicless — одиночный несжатый контейнер без magic
-// (docs/en/GSE_FORMAT_SPEC.md §2.1): [DWORD 1][4Б ?][QWORD len][payload
-// XOR].
+// (docs/en/GSE_FORMAT_SPEC.md §2.1): [DWORD версия 1|2][4Б ?][QWORD
+// len][payload XOR]. Версия 2 — A New Era и новее.
 func TestDecodeFileMagicless(t *testing.T) {
-	dir := t.TempDir()
-	stream := append([]byte{5, 0, 0, 0, 0}, []byte("hello")...)
-	payload := make([]byte, len(stream))
-	for i, b := range stream {
-		payload[i] = b ^ key32[i&31]
+	cases := []struct {
+		name string
+		ver  uint32
+	}{
+		{"version 1", 1},
+		{"version 2 TANE+", 2},
 	}
-	d := make([]byte, 16, 16+len(payload))
-	binary.LittleEndian.PutUint32(d[:4], 1)
-	binary.LittleEndian.PutUint64(d[8:16], uint64(len(payload)))
-	d = append(d, payload...)
-	f := filepath.Join(dir, "probe.gse")
-	if err := os.WriteFile(f, d, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	res, err := DecodeFile(f)
-	if err != nil {
-		t.Fatalf("ошибка: %v", err)
-	}
-	if string(res.Data) != "hello" {
-		t.Fatalf("данные: %q", res.Data)
-	}
-	if res.Format != FormatCFIL {
-		t.Fatalf("формат: %s", res.Format)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			stream := append([]byte{5, 0, 0, 0, 0}, []byte("hello")...)
+			payload := make([]byte, len(stream))
+			for i, b := range stream {
+				payload[i] = b ^ key32[i&31]
+			}
+			d := make([]byte, 16, 16+len(payload))
+			binary.LittleEndian.PutUint32(d[:4], tc.ver)
+			binary.LittleEndian.PutUint64(d[8:16], uint64(len(payload)))
+			d = append(d, payload...)
+			f := filepath.Join(dir, "probe.gse")
+			if err := os.WriteFile(f, d, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			res, err := DecodeFile(f)
+			if err != nil {
+				t.Fatalf("ошибка: %v", err)
+			}
+			if string(res.Data) != "hello" {
+				t.Fatalf("данные: %q", res.Data)
+			}
+			if res.Format != FormatCFIL {
+				t.Fatalf("формат: %s", res.Format)
+			}
+		})
 	}
 }
 

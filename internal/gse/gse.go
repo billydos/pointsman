@@ -159,11 +159,16 @@ func isCFIL(d []byte) bool {
 }
 
 // isMagicless сообщает, начинается ли файл с заголовка одиночного
-// несжатого контейнера: DWORD 1 (GSE_FORMAT_SPEC.md §2.1). Сырой
-// поток с srclen = 1 и mode = 0 неотличим по префиксу — вырожденный
-// случай, на практике не встречающийся.
+// несжатого контейнера: DWORD-версия 1 либо 2 (GSE_FORMAT_SPEC.md §2.1;
+// версия 2 — A New Era и новее, статически подтверждено в TANE.exe,
+// TRS19.exe, TRS22.exe). Сырой поток с srclen 1/2 и mode = 0 неотличим
+// по префиксу — вырожденный случай, на практике не встречающийся.
 func isMagicless(d []byte) bool {
-	return len(d) > 16 && binary.LittleEndian.Uint32(d[:4]) == 1
+	if len(d) <= 16 {
+		return false
+	}
+	ver := binary.LittleEndian.Uint32(d[:4])
+	return ver == 1 || ver == 2
 }
 
 // unwrapContainer разворачивает контейнер CFIL — блочный либо одиночный
@@ -176,8 +181,9 @@ func unwrapContainer(d []byte) ([]byte, bool) {
 }
 
 // unwrapMagicless выделяет payload одиночного несжатого контейнера:
-// [4Б 01 00 00 00][4Б ?][QWORD len][payload], payload со смещения 16.
-// Длина валидна при 0 < len < len(d), выход клампится к концу файла.
+// [4Б версия 01/02 00 00 00][4Б ?][QWORD len][payload], payload со
+// смещения 16. Длина валидна при 0 < len < len(d), выход клампится
+// к концу файла.
 func unwrapMagicless(d []byte) (payload []byte, ok bool) {
 	ln := binary.LittleEndian.Uint64(d[8:16])
 	if ln == 0 || ln >= uint64(len(d)) {
