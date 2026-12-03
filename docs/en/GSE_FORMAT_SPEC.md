@@ -1,6 +1,6 @@
 # The Trainz Simulator .gse format — full specification
 
-PointsMan project specification (the decoder is `internal/gse` in this
+Pointsman project specification (the decoder is `internal/gse` in this
 repository).
 
 The document describes the format of encrypted Trainz scripts `.gse`

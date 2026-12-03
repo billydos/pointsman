@@ -1,6 +1,6 @@
 # Das Trainz-Simulator-.gse-Format — vollständige Spezifikation
 
-Spezifikation des PointsMan-Projekts (der Dekoder ist `internal/gse` in
+Spezifikation des Pointsman-Projekts (der Dekoder ist `internal/gse` in
 diesem Repository).
 
 Das Dokument beschreibt das Format der verschlüsselten Trainz-Skripte

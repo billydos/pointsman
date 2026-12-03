@@ -7,7 +7,7 @@ English | [Deutsch](README.de.md) | [Русский](README.ru.md)
 
 </div>
 
-# PointsMan
+# Pointsman
 
 Offline decoder of Trainz `.gse` (GameScript Encrypted) scripts back into
 `.gs` sources. Supported games: Trainz Simulator TRS2006 … TS12 SP1

@@ -55,7 +55,7 @@ Zum Erweitern des Korpus:
 ```
 
 schreibt `<datei>.gse` neben die Quelle. Achtung: `compile` erzeugt
-`.gsl` (VM-Bytecode) — ein anderes Format, ohne Bezug zu PointsMan.
+`.gsl` (VM-Bytecode) — ein anderes Format, ohne Bezug zu Pointsman.
 
 Dump des unkomprimierten Stroms vor XOR (tiefes Debugging): die
 Frida-Skripte `F:\TrainzLag\gse\xordump4.js` / `xordump5.js` (ein Hook

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Проект PointsMan — офлайн-декодер скриптов Trainz `.gse` (GameScript
+Проект Pointsman — офлайн-декодер скриптов Trainz `.gse` (GameScript
 Encrypted) в исходники `.gs`. Реализация на Go, верифицирована на
 регрессионном корпусе; формат получен обратной разработкой `Kernel_7c.dll`.
 

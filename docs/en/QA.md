@@ -52,7 +52,7 @@ To extend the corpus:
 ```
 
 writes `<file>.gse` next to the source. Note: `compile` creates `.gsl`
-(VM byte code) — a different format, unrelated to PointsMan.
+(VM byte code) — a different format, unrelated to Pointsman.
 
 Dumping the uncompressed stream before XOR (deep debugging): the Frida
 scripts `F:\TrainzLag\gse\xordump4.js` / `xordump5.js` (a hook on

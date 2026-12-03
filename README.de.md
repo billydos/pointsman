@@ -7,7 +7,7 @@
 
 </div>
 
-# PointsMan
+# Pointsman
 
 Offline-Dekoder für Trainz-`.gse`-Skripte (GameScript Encrypted) zurück in
 `.gs`-Quelltexte. Unterstützte Spiele: Trainz Simulator TRS2006 … TS12 SP1

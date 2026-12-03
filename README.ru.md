@@ -7,7 +7,7 @@
 
 </div>
 
-# PointsMan
+# Pointsman
 
 Офлайн-декодер скриптов Trainz `.gse` (GameScript Encrypted) в исходники
 `.gs`. Поддерживаемые игры: Trainz Simulator TRS2006 … TS12 SP1
