@@ -1,9 +1,11 @@
 # Релиз по тегу vX.Y.Z (маска v[0-9]*.[0-9]*.[0-9]* покрывает и
 # prerelease-теги вида v1.2.3-rc.1; workflow берётся с коммита тега).
-# Цепочка: verify (тег указывает на коммит в истории main) → qa-gate
-# (если на коммите тега уже был успешный QA, он пропускается) → qa
-# (иначе вызывается qa.yml) → build (windows/linux/darwin × amd64/arm64)
-# → publish (единый checksums.txt и GitHub Release с заметками из
+# Цепочка: verify (коммит тега входит в историю main, а CI на этом
+# коммите завершён — коммит и тег могут прийти одним пушем, поэтому
+# verify ждёт обновления main и окончания CI) → qa-gate (если на
+# коммите тега уже был успешный QA, он пропускается) → qa (иначе
+# вызывается qa.yml) → build (windows/linux/darwin × amd64/arm64) →
+# publish (единый checksums.txt и GitHub Release с заметками из
 # CHANGELOG.md). Версия из тега без префикса v передаётся в cli.Version
 # через -ldflags -X; рабочее дерево не меняется, поэтому ревизия в
 # выводе version без отметки «*».
@@ -26,7 +28,10 @@ jobs:
   verify:
     name: Verify (tag on main)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,8 +39,51 @@ jobs:
           fetch-depth: 0
       - name: Tag commit is on main
         run: |
-          git fetch origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          deadline=$((SECONDS + 120))
+          while :; do
+            git fetch -q origin main
+            if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "коммит ${GITHUB_SHA} есть в истории main"
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "коммит ${GITHUB_SHA} не появился в истории main" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+      - name: Wait for CI on tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          grace=$((SECONDS + 120))
+          deadline=$((SECONDS + 600))
+          while :; do
+            run="$(gh api "repos/${GH_REPO}/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&branch=main&per_page=1" \
+              --jq 'if .workflow_runs[0] then "\(.workflow_runs[0].status) \(.workflow_runs[0].conclusion // "")" else "" end' 2>/dev/null || true)"
+            case "$run" in
+              "completed "*)
+                echo "CI на коммите ${SHA} завершён: ${run#completed }"
+                break
+                ;;
+              "")
+                if [ "$SECONDS" -ge "$grace" ]; then
+                  echo "CI на коммите ${SHA} не найден — продолжаю без ожидания"
+                  break
+                fi
+                ;;
+              *)
+                echo "CI на коммите ${SHA} ещё идёт (${run}); жду"
+                ;;
+            esac
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "ожидание CI на коммите ${SHA} истекло — продолжаю"
+              break
+            fi
+            sleep 10
+          done
 
   qa-gate:
     name: QA gate (skip if QA already passed)
