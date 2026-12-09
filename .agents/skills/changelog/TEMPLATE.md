@@ -1,44 +1,34 @@
-<!-- Шаблон секции версии для CHANGELOG.md.
-
-Правила:
-- новую секцию вставлять сверху, сразу после «# Changelog»; прежние секции не переписывать;
-- диапазон изменений — только два явных коммита (хэш + дата), не HEAD и не имена веток/тегов;
-- пустые подразделы удалить; подраздел «Несовместимые изменения» обязан присутствовать,
-  если в диапазоне есть коммиты с `!` или футером `BREAKING CHANGE`;
-- хэши и даты — реальные: `git show -s --format='%h %cs' <hash>`;
-- текст русский, идентификаторы (команды, флаги, коды, таблицы, файлы) — в `бэктиках`;
-- пункт описывает изменение, видимое потребителю (CLI, REST, формат, библиотека, схема,
-  CI, документация), а не отдельный коммит; технические коммиты не перечисляются;
-- для первой версии в файле опустить начало диапазона: «Изменения по коммит `<hash>` (YYYY-MM-DD).»
--->
+<!-- Template of a version section for CHANGELOG.md (English, canonical).
+     The rules are in SKILL.md; the translation twins of this template are
+     TEMPLATE.ru.md and TEMPLATE.de.md. -->
 
 # Changelog
 
 ## vX.Y.Z
 
-Изменения с vX.Y.W (коммит `<start-hash>`, YYYY-MM-DD) по коммит `<end-hash>` (YYYY-MM-DD).
+Changes from vX.Y.W (commit `<start-hash>`, YYYY-MM-DD) to commit `<end-hash>` (YYYY-MM-DD).
 
-### Несовместимые изменения
+### Breaking changes
 
-- <Сломанное поведение и путь миграции: затронутые контракты (REST, формат наполнения, коды ошибок, локали, схема БД), что было и что стало.>
-  - <Следствия: смена версии схемы, пересоздание баз, новые обязательные шаги.>
+- <Broken behavior and the migration path: affected contracts (REST, data format, error codes, locales, DB schema), what was and what became.>
+  - <Consequences: schema version change, re-creation of databases, new mandatory steps.>
 
-### Добавлено
+### Added
 
-- <Область>: <новая возможность и где она наблюдается — CLI / REST / формат / библиотека.>
+- <Area>: <the new capability and where it shows — CLI / REST / format / library.>
 
-### Изменено
+### Changed
 
-- <Область>: <изменение поведения; отличия на границах: было → стало.>
+- <Area>: <the behavior change; the differences at the boundaries: was → became.>
 
-### Исправлено
+### Fixed
 
-- <Область>: <что было сломано и как исправлено.>
-- <Для серийных правок — вводная строка повода (аудит, регрессия) и подпункты:>
-  По итогам <повод>:
-  - <Исправление 1.>
-  - <Исправление 2.>
+- <Area>: <what was broken and how it is fixed.>
+- <For a series of fixes — a lead-in line with the occasion (audit, regression) and sub-bullets:>
+  After <occasion>:
+  - <Fix 1.>
+  - <Fix 2.>
 
-### Документация и прочее
+### Documentation and misc
 
-- <docs / chore / ci / build / style / test-изменения, сведённые в компактные пункты.>
+- <docs / chore / ci / build / style / test changes, merged into compact bullets.>
